@@ -1,0 +1,93 @@
+{
+  "name": "react-auto-import",
+  "version": "0.1.0",
+  "description": "Nuxt-like auto-import setup for React and Next.js projects.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./vite": {
+      "types": "./dist/vite.d.ts",
+      "import": "./dist/vite.js"
+    },
+    "./webpack": {
+      "types": "./dist/webpack.d.ts",
+      "import": "./dist/webpack.js"
+    },
+    "./presets": {
+      "types": "./dist/presets.d.ts",
+      "import": "./dist/presets.js"
+    },
+    "./resolvers": {
+      "types": "./dist/resolvers.d.ts",
+      "import": "./dist/resolvers.js"
+    },
+    "./modules": {
+      "types": "./dist/library-modules.d.ts",
+      "import": "./dist/library-modules.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "example:vite:install": "npm --prefix ./examples/vite-react install",
+    "example:vite:build": "npm --prefix ./examples/vite-react run build",
+    "example:next:install": "npm --prefix ./examples/next-webpack install",
+    "example:next:build": "npm --prefix ./examples/next-webpack run build",
+    "ci": "npm run typecheck && npm run build && npm run example:vite:build && npm run example:next:build",
+    "pack:local": "npm pack",
+    "publish:check": "npm publish --dry-run",
+    "prepublishOnly": "npm run ci"
+  },
+  "keywords": [
+    "react",
+    "nextjs",
+    "auto-import",
+    "vite",
+    "webpack",
+    "unplugin"
+  ],
+  "author": "ZeyadaNet",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "peerDependencies": {
+    "unplugin-auto-import": "^21.0.0",
+    "unplugin-react-components": "^0.1.1",
+    "vite": "^5.0.0 || ^6.0.0 || ^7.0.0",
+    "webpack": "^5.0.0"
+  },
+  "peerDependenciesMeta": {
+    "vite": {
+      "optional": true
+    },
+    "webpack": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.17",
+    "@types/react": "^18.3.16",
+    "@types/react-dom": "^18.3.5",
+    "eslint": "^9.26.0",
+    "tsup": "^8.0.2",
+    "typescript": "^5.8.3",
+    "vite": "^5.4.10",
+    "webpack": "^5.99.8"
+  },
+  "dependencies": {
+    "react-auto-import": "file:react-auto-import-0.1.0.tgz"
+  }
+}

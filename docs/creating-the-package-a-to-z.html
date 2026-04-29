@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Creating react-auto-import — A to Z</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --surface: #1a2332;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #58a6ff;
+      --border: #30363d;
+      --code-bg: #161b22;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      line-height: 1.6;
+      color: var(--text);
+      background: var(--bg);
+    }
+    .wrap {
+      max-width: 52rem;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 4rem;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1.5rem;
+      margin-bottom: 2rem;
+    }
+    h1 {
+      font-size: 1.75rem;
+      font-weight: 600;
+      margin: 0 0 0.5rem;
+    }
+    .lead {
+      color: var(--muted);
+      font-size: 1.05rem;
+      margin: 0;
+    }
+    h2 {
+      font-size: 1.25rem;
+      margin: 2.25rem 0 0.75rem;
+      color: var(--accent);
+    }
+    h3 {
+      font-size: 1.05rem;
+      margin: 1.5rem 0 0.5rem;
+    }
+    p, ul, ol { margin: 0.75rem 0; }
+    ul, ol { padding-left: 1.35rem; }
+    li { margin: 0.35rem 0; }
+    a { color: var(--accent); }
+    code, pre {
+      font-family: ui-monospace, "Cascadia Code", monospace;
+      font-size: 0.88em;
+    }
+    code {
+      background: var(--code-bg);
+      padding: 0.15em 0.4em;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+    }
+    pre {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem 1.1rem;
+      overflow-x: auto;
+      line-height: 1.45;
+    }
+    pre code {
+      background: none;
+      border: none;
+      padding: 0;
+      font-size: 0.85rem;
+    }
+    .note {
+      background: var(--surface);
+      border-left: 4px solid var(--accent);
+      padding: 0.85rem 1rem;
+      margin: 1rem 0;
+      border-radius: 0 8px 8px 0;
+    }
+    .muted { color: var(--muted); font-size: 0.95rem; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1rem 0;
+      font-size: 0.92rem;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 0.5rem 0.65rem;
+      text-align: left;
+    }
+    th { background: var(--surface); }
+    footer {
+      margin-top: 3rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Creating <code>react-auto-import</code> — A to Z</h1>
+      <p class="lead">
+        A practical guide to how this npm package was designed, built, tested, and published:
+        Nuxt-style auto-imports for React and Next.js using build-time tooling (not runtime globals).
+      </p>
+    </header>
+
+    <section>
+      <h2>1. Goal</h2>
+      <p>
+        In Nuxt, components and composables can be used without manual <code>import</code> statements because the framework wires
+        <strong>build-time</strong> resolvers into the bundler. React and Next.js do not ship that behavior by default.
+      </p>
+      <p>
+        This package provides a thin, opinionated wrapper around proven plugins so consumers get similar developer experience
+        with minimal configuration.
+      </p>
+    </section>
+
+    <section>
+      <h2>2. Core idea</h2>
+      <p>
+        Auto-import is implemented by <strong>transforming source code during dev and build</strong>: the bundler injects
+        missing <code>import</code> lines. There is no magic in the browser — if the plugin is not active, symbols stay undefined.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>What you want</th>
+            <th>How it is done</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>React APIs (<code>useState</code>, <code>forwardRef</code>, …)</td>
+            <td><code>unplugin-auto-import</code> with a React preset</td>
+          </tr>
+          <tr>
+            <td>Local modules by filename (default export)</td>
+            <td><code>unplugin-auto-import</code> + <code>defaultExportByFilename</code> + directory globs</td>
+          </tr>
+          <tr>
+            <td>Optional: named-export components</td>
+            <td><code>unplugin-react-components</code> (opt-in via <code>components</code> option)</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>3. Repository layout</h2>
+      <pre><code>package/
+├── src/
+│   ├── index.ts      # public re-exports
+│   ├── vite.ts       # Vite plugin array
+│   ├── webpack.ts    # Webpack helpers for Next
+│   ├── presets.ts    # default auto-import preset
+│   └── shared.ts     # shared defaults (dirs, React API list)
+├── dist/             # published ESM + .d.ts (from tsup)
+├── examples/         # smoke-test apps (optional in repo)
+├── docs/             # this guide
+├── package.json      # exports map, peers, scripts
+├── tsup.config.ts
+├── tsconfig.json
+├── README.md
+└── LICENSE</code></pre>
+    </section>
+
+    <section>
+      <h2>4. <code>package.json</code> essentials</h2>
+      <ul>
+        <li><strong><code>"type": "module"</code></strong> — ESM-first package.</li>
+        <li><strong><code>exports</code></strong> — subpaths like <code>./vite</code>, <code>./webpack</code>, <code>./presets</code>.</li>
+        <li><strong><code>files</code></strong> — only ship <code>dist</code>, <code>README.md</code>, <code>LICENSE</code>.</li>
+        <li><strong><code>peerDependencies</code></strong> — <code>unplugin-auto-import</code>, optional <code>vite</code> / <code>webpack</code>, optional <code>unplugin-react-components</code>.</li>
+        <li><strong><code>engines.node</code></strong> — align with upstream (e.g. Node ≥ 20.19 for recent unplugin majors).</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>5. Build pipeline</h2>
+      <p>
+        Source is TypeScript; <strong>tsup</strong> bundles entry points to ESM in <code>dist/</code> and emits <code>.d.ts</code>.
+        Consumers import from published paths, not from <code>src/</code>.
+      </p>
+      <pre><code>npm run build   # tsup
+npm run typecheck</code></pre>
+    </section>
+
+    <section>
+      <h2>6. Default scanning strategy</h2>
+      <p>
+        To support “any folder name” under common app roots, defaults use <strong>recursive globs</strong> such as
+        <code>src/**</code>, <code>app/**</code>, etc., plus a <strong>filename filter</strong> so only valid identifier basenames
+        become globals (avoids broken declarations from files like <code>1.counter.jsx</code>).
+      </p>
+      <div class="note">
+        <strong>Trade-off:</strong> truly “every file everywhere” with arbitrary names cannot map 1:1 to a global symbol.
+        Prefer <code>PascalCase</code> component files or explicit imports for edge cases.
+      </div>
+    </section>
+
+    <section>
+      <h2>7. Vite integration</h2>
+      <p>Consumers add the wrapper to <code>vite.config</code>:</p>
+      <pre><code>import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import { reactAutoImportVite } from "react-auto-import/vite";
+
+export default defineConfig({
+  plugins: [react(), ...reactAutoImportVite()],
+});</code></pre>
+      <p>
+        Generated types land in <code>types/auto-imports.d.ts</code>. Include that file in <code>tsconfig.json</code> so the editor
+        understands globals.
+      </p>
+      <h3>Dev moves / renames</h3>
+      <p>
+        The Vite plugin can clear generated <code>types/*</code> artifacts and issue a full reload on add/unlink of tracked files
+        so paths refresh without manually deleting declaration files.
+      </p>
+    </section>
+
+    <section>
+      <h2>8. Next.js (webpack) integration</h2>
+      <p>
+        Next does not expose Nuxt-style auto-import out of the box. This package hooks <strong>webpack</strong> via
+        <code>next.config</code> and applies the same unplugins there.
+      </p>
+      <div class="note">
+        <strong>Caveat:</strong> App Router server/client boundaries and Turbopack differ from webpack; document limitations in README.
+      </div>
+    </section>
+
+    <section>
+      <h2>9. Local testing before npm</h2>
+      <ol>
+        <li>From the package root: <code>npm run ci</code> (or <code>npm run typecheck &amp;&amp; npm run build</code>).</li>
+        <li>Create a tarball: <code>npm pack</code> → <code>react-auto-import-0.1.0.tgz</code>.</li>
+        <li>In a clean app: <code>npm i /absolute/path/to/react-auto-import-0.1.0.tgz</code> (quote paths with spaces).</li>
+        <li>Wire config and run <code>npm run build</code> / <code>npm run dev</code>.</li>
+        <li>Dry-run publish: <code>npm publish --dry-run</code> and verify tarball contents.</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>10. Publishing</h2>
+      <ul>
+        <li>Login: <code>npm login</code></li>
+        <li>Scoped public package: <code>npm publish --access public</code></li>
+        <li>Use <code>prepublishOnly</code> to run tests/build so broken packages never ship.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>11. Common pitfalls</h2>
+      <ul>
+        <li><strong>JSX in <code>.js</code></strong> — use <code>.jsx</code> or <code>.tsx</code> so the bundler parses JSX.</li>
+        <li><strong>Named vs default exports</strong> — filename-based auto-import targets default exports; named exports may need opt-in component plugin or manual import.</li>
+        <li><strong>Peer version mismatches</strong> — e.g. Vite 7 requires matching <code>peerDependencies</code> ranges.</li>
+        <li><strong>Node version</strong> — keep Node within ranges required by Vite and unplugin.</li>
+      </ul>
+    </section>
+
+    <footer>
+      <p>
+        This page is a narrative companion to the repository README and source under <code>src/</code>.
+        For the latest API and options, see <code>README.md</code> in the package root.
+      </p>
+    </footer>
+  </div>
+</body>
+</html>
